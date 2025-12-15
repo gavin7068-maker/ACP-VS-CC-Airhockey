@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Hockey Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="controls">
+            <label for="difficulty">Select Difficulty: </label>
+            <select id="difficulty">
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </div>
+    </div>
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const PADDLE_RADIUS = 40;
+        const PUCK_RADIUS = 15;
+        const TABLE_WIDTH = canvas.width;
+        const TABLE_HEIGHT = canvas.height;
+        const PLAYER_COLOR = "#E60000"; // Red
+        const AI_COLOR = "#003366"; // Navy Blue
+        const BACKGROUND_COLOR = "#1c1c1c"; // 90's arcade black background
+        const CENTER_CIRCLE_RADIUS = 70;
+
+        let playerScore = 0;
+        let aiScore = 0;
+        let puckSpeed = 6;
+        let puckDX = 3;
+        let puckDY = 3;
+        let playerSpeed = 8;
+        let aiSpeed = 4;
+        let playerX = TABLE_WIDTH / 2;
+        let playerY = TABLE_HEIGHT - 40;
+        let aiX = TABLE_WIDTH / 2;
+        let aiY = 40;
+        let puckX = TABLE_WIDTH / 2;
+        let puckY = TABLE_HEIGHT / 2;
+
+        let difficulty = 'medium'; // Default difficulty level
+
+        // Draw paddles and puck
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = BACKGROUND_COLOR;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw center line and circle
+            ctx.strokeStyle = "#fff";
+            ctx.beginPath();
+            ctx.moveTo(TABLE_WIDTH / 2, 0);
+            ctx.lineTo(TABLE_WIDTH / 2, TABLE_HEIGHT);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(TABLE_WIDTH / 2, TABLE_HEIGHT / 2, CENTER_CIRCLE_RADIUS, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Draw paddles (player and AI)
+            ctx.beginPath();
+            ctx.arc(playerX, playerY, PADDLE_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = PLAYER_COLOR;
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(aiX, aiY, PADDLE_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = AI_COLOR;
+            ctx.fill();
+            ctx.stroke();
+
+            // Draw puck
+            ctx.beginPath();
+            ctx.arc(puckX, puckY, PUCK_RADIUS, 0, Math.PI * 2);
+            ctx.fillStyle = "#000";
+            ctx.fill();
+            ctx.stroke();
+
+            // Display Scores
+            ctx.font = "24px Arial";
+            ctx.fillStyle = "#fff";
+            ctx.fillText("Player: " + playerScore, 50, 30);
+            ctx.fillText("AI: " + aiScore, TABLE_WIDTH - 120, 30);
+        }
+
+        // Update positions of paddles and puck
+        function update() {
+            // Move the puck
+            puckX += puckDX;
+            puckY += puckDY;
+
+            // Bounce off walls
+            if (puckX + PUCK_RADIUS > TABLE_WIDTH || puckX - PUCK_RADIUS < 0) {
+                puckDX = -puckDX;
+            }
+            if (puckY + PUCK_RADIUS > TABLE_HEIGHT || puckY - PUCK_RADIUS < 0) {
+                puckDY = -puckDY;
+            }
+
+            // Check paddle collisions (player and AI)
+            if (Math.hypot(puckX - playerX, puckY - playerY) < PADDLE_RADIUS + PUCK_RADIUS) {
+                puckDY = -puckDY;
+                puckDX = (puckX - playerX) / 10; // Angle based on where the puck hits the paddle
+            }
+
+            if (Math.hypot(puckX - aiX, puckY - aiY) < PADDLE_RADIUS + PUCK_RADIUS) {
+                puckDY = -puckDY;
+                puckDX = (puckX - aiX) / 10;
+            }
+
+            // AI Movement (Adjust based on difficulty)
+            const aiSpeedAdjustment = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 4 : 6;
+
+            if (aiX < puckX) aiX += aiSpeedAdjustment;
+            if (aiX > puckX) aiX -= aiSpeedAdjustment;
+
+            // Player Movement
+            document.addEventListener('mousemove', function (event) {
+                let mouseX = event.clientX - canvas.offsetLeft;
+                playerX = mouseX;
+            });
+
+            // Check Scores
+            if (puckY + PUCK_RADIUS > TABLE_HEIGHT) {
+                aiScore++;
+                resetPuck();
+            } else if (puckY - PUCK_RADIUS < 0) {
+                playerScore++;
+                resetPuck();
+            }
+
+            // Redraw the game
+            draw();
+        }
+
+        // Reset puck position
+        function resetPuck() {
+            puckX = TABLE_WIDTH / 2;
+            puckY = TABLE_HEIGHT / 2;
+            puckDX = (Math.random() > 0.5 ? 1 : -1) * puckSpeed;
+            puckDY = (Math.random() > 0.5 ? 1 : -1) * puckSpeed;
+        }
+
+        // Game Loop
+        function gameLoop() {
+            update();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Adjust difficulty
+        document.getElementById('difficulty').addEventListener('change', function (e) {
+            difficulty = e.target.value;
+        });
+
+        // Start Game
+        gameLoop();
+    </script>
+</body>
+</html>
